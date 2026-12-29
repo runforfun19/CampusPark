@@ -1,0 +1,100 @@
+name: CampusPark Windows
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/campuspark-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8c7d2e57906d96965d48473afa67b826ddb30357
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_mingw
+          tools: 'tools_mingw1310'
+      - name: Build and deploy Qt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $qt = $env:QT_ROOT_DIR
+          $gcc = Get-ChildItem "$qt/../../Tools" -Recurse -Filter g++.exe | Where-Object FullName -Match 'mingw1310_64' | Select-Object -First 1
+          if (!$gcc) { throw 'MinGW 13.1 missing' }
+          $env:PATH = "$($gcc.DirectoryName);$qt/bin;$env:PATH"
+          if (!(Get-Command ninja -ErrorAction SilentlyContinue)) { python -m pip install ninja }
+          cmake -S . -B obj -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt" "-DCMAKE_CXX_COMPILER=$($gcc.FullName)"
+          if ($LASTEXITCODE) { throw 'Configure failed' }
+          cmake --build obj --parallel 2
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $app = (New-Item -Type Directory -Path dist/CampusPark -Force).FullName
+          Copy-Item obj/CampusPark.exe $app
+          & "$qt/bin/windeployqt.exe" --release --compiler-runtime --qmldir "$PWD/qml" "$app/CampusPark.exe"
+          if ($LASTEXITCODE) { throw 'Deployment failed' }
+          New-Item -Type Directory -Force "$app/sqldrivers" | Out-Null
+          Copy-Item "$qt/plugins/sqldrivers/qsqlite.dll" "$app/sqldrivers/" -Force
+          foreach ($dll in 'libgcc_s_seh-1.dll','libstdc++-6.dll','libwinpthread-1.dll') {
+            Copy-Item "$($gcc.DirectoryName)/$dll" $app -Force
+          }
+          $qr = Get-Content src/QrCode.inc -Raw
+          $qr.Substring(0,$qr.IndexOf('*/')+2) | Set-Content "$app/QR-License.txt"
+          'Extract all files, then open CampusPark.exe. Create a local administrator. Use manual plate entry. Optional Python image scanning is not included.' | Set-Content "$app/Start.txt"
+          'Qt 6.8.3 shared libraries (LGPL). Users may replace the libraries and debug modifications. Source: https://download.qt.io/archive/qt/6.8/6.8.3/single/','MinGW GCC 13.1 runtime with GCC Runtime Library Exception: https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html' | Set-Content "$app/Dependencies.txt"
+          foreach ($license in 'LGPL-3.0-only','GPL-3.0-only','GCC-exception-3.1') {
+            Invoke-WebRequest "https://raw.githubusercontent.com/spdx/license-list-data/main/text/$license.txt" -OutFile "$app/$license.txt"
+          }
+          Compress-Archive -Path $app -DestinationPath CampusPark-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: CampusPark-Windows-x64.zip
+          if-no-files-found: error
+  test:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+      - name: Verify extracted application on a fresh runner
+        shell: pwsh
+        run: |
+          Expand-Archive CampusPark-Windows-x64.zip -DestinationPath 'Test Folder'
+          Set-Location 'Test Folder/CampusPark'
+          foreach ($file in 'platforms/qwindows.dll','sqldrivers/qsqlite.dll','Qt6Core.dll','qml/QtQuick/Controls/qmldir') {
+            if (!(Test-Path $file)) { throw "Missing $file" }
+          }
+          $env:QT_QUICK_BACKEND='software'
+          $p=Start-Process ./CampusPark.exe -PassThru -RedirectStandardError errors.txt
+          try {
+            Start-Sleep 12
+            $p.Refresh()
+            Get-Content errors.txt
+            if ($p.HasExited -or !$p.MainWindowHandle.ToInt64()) { throw 'No desktop window' }
+            if (!(Test-Path "$env:LOCALAPPDATA/ParkNexusAI/campus-v2.sqlite")) { throw 'No local database' }
+          } finally { if (!$p.HasExited) { $p.Kill() } }
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'runforfun19/CampusPark'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+      - name: Attach tested ZIP to existing UI release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/commits/UI --jq .sha)" = 8c7d2e57906d96965d48473afa67b826ddb30357
+          sha256sum CampusPark-Windows-x64.zip
+          gh release upload UI CampusPark-Windows-x64.zip
