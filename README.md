@@ -1,4 +1,4 @@
-# CampusPark · 校园停车管理系统
+# CampusPark · Parking Management System
 
 **[Download Android APK](https://github.com/runforfun19/CampusPark/releases/download/UI/CampusPark.apk)** | **[Download Windows x64 ZIP](https://github.com/runforfun19/CampusPark/releases/download/UI/CampusPark-Windows-x64.zip)**
 
