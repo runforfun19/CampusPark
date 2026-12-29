@@ -1,4 +1,17 @@
-# CampusPark · 
+# CampusPark · 校园停车管理系统
+
+**[Download Android APK](https://github.com/runforfun19/CampusPark/releases/download/UI/CampusPark.apk)** | **[Download Windows x64 ZIP](https://github.com/runforfun19/CampusPark/releases/download/UI/CampusPark-Windows-x64.zip)**
+
+## Android
+
+Download CampusPark.apk on your Android phone. Open it from Downloads and follow the installation prompts. Android Studio is not required.
+
+用安卓手机下载 CampusPark.apk，打开文件并按提示安装。请先确认文件来自本项目的 GitHub Release。
+
+## Windows
+
+解压整个 ZIP 文件，打开 CampusPark 文件夹并双击 CampusPark.exe。请保留所有 DLL 和子文件夹。
+
 
 A Windows desktop application for campus parking. Register cars and motorcycles, assign bays, preview parking fees and check vehicles out. The C++20 application uses Qt Quick / QML and stores records locally in SQLite.
 
