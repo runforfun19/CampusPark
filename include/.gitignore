@@ -1,0 +1,67 @@
+# C++ and Qt build files
+build/
+build-scan/
+build-*/
+.dist/
+dist/
+output/
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.a
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+.ninja_deps
+.ninja_log
+
+# Python
+.scan-env/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# VS Code and IDE
+.vscode/
+.idea/
+*.user
+
+# Flutter and Android
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.gradle/
+local.properties
+*.apk
+*.aab
+
+# Database and personal records
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+campus14.txt
+campus15.txt
+campus-board.json
+
+# Temporary files
+*.tmp
+*.bak
+*.log
+*.zip
+
+# Private information
+.env
+.env.*
+*.pem
+*.key
+*.jks
+*.keystore
+
+# Operating system
+Thumbs.db
+.DS_Store
